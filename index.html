@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fisch Santa’s Wish Risk Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Mountains+of+Christmas:wght@700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#061426;--deck:#102b47;--line:#2a5a7d;--ice:#e6f7ff;--mut:#9cc0d8;--ok:#62e8b8;--warn:#ffd06a;--bad:#ff7385;--gold:#ffd77a;--red:#c92f47}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ice);font:15px/1.55 "Nunito Sans",system-ui,sans-serif;background:radial-gradient(2px 2px at 25% 30%,#fff9,#0000) 0 0/190px 170px,radial-gradient(1.5px 1.5px at 70% 75%,#fff6,#0000) 0 0/130px 150px,radial-gradient(900px 380px at 15% 0,#1d8a7a55,#0000),radial-gradient(800px 420px at 90% 5%,#4b3f9e66,#0000),var(--sea)}
+body::before{content:"";display:block;height:12px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#f4fbff 14px 28px)}
+main{max-width:1000px;margin:auto;padding:20px}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;margin:1.1em 0 .4em;line-height:1.2}
+h1{font-family:"Mountains of Christmas",Fredoka,cursive;font-size:clamp(38px,8vw,66px);text-align:center;margin:.3em 0 0;text-shadow:0 0 24px #7fd8ff88,0 4px 0 #0007}
+#when{text-align:center;font-size:17px;color:var(--gold)}
+h2{color:#bfeaff}
+input,select,button{font:inherit;color:var(--ice);background:#08203a;border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+input[type=checkbox]{accent-color:var(--red);width:16px;height:16px;vertical-align:-3px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0;justify-content:center}.mut{color:var(--mut)}
+.pick{position:relative;border:2px solid var(--gold);border-radius:22px;padding:8px 22px 14px;margin:30px 0;background:linear-gradient(135deg,#5b1830,#14304f 70%);box-shadow:0 0 34px #ffd77a33,inset 0 0 0 5px #0004}
+.pick::before{content:"🎁";position:absolute;top:-24px;right:20px;font-size:38px}
+.pick h2{color:var(--gold);font-size:25px}
+.rod{background:linear-gradient(120deg,#143553,#0c233d);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:16px;margin:10px 0;padding:12px 16px;box-shadow:0 6px 18px #0005}
+.rod:hover{border-color:var(--c)}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.top b{flex:1;min-width:150px;font:600 19px Fredoka,system-ui,sans-serif}
+.tag{color:var(--c);border:1px solid var(--c);border-radius:999px;padding:1px 12px;font-weight:700}
+.meter{height:7px;margin:9px 0;border-radius:9px;background:#ffffff14}.meter i{display:block;height:100%;border-radius:9px;background:var(--c);box-shadow:0 0 10px var(--c)}
+summary{cursor:pointer;color:var(--mut)}
+.ok{--c:var(--ok)}.warn{--c:var(--warn)}.bad{--c:var(--bad)}
+.scroll{overflow-x:auto;border-radius:12px}
+table{border-collapse:collapse;width:100%;background:#0a1f37}
+td,th{border-bottom:1px solid #2a5a7d88;padding:8px 11px;text-align:left;vertical-align:top;min-width:120px}
+tr:first-child th{background:#1b4466;font-family:Fredoka,system-ui,sans-serif}
+tr:nth-child(even){background:#ffffff08}
+a{color:var(--ok)}
+#cmp{max-height:460px;overflow:auto}
+#wheel{position:relative;width:min(300px,85vw);aspect-ratio:1;margin:auto;border-radius:50%;border:6px solid var(--gold);background:#0a1f37;box-shadow:0 0 30px #ffd77a55;transition:transform 3s cubic-bezier(.15,.8,.2,1)}
+#wheel span{position:absolute;left:50%;top:50%;width:100px;margin:-20px 0 0 -50px;height:40px;display:grid;place-items:center;font:700 13px/1.15 "Nunito Sans",sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+@media(prefers-reduced-motion:reduce){#wheel{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Santa’s Wish Risk Checker</h1>
+<p id="when"></p>
+<p class="mut">Stats and availability come from the wiki table you pasted; other details were checked December 22, 2026 against community guides, not inside the game. Santa’s official 2026 list was not found, so no rod is marked “confirmed”. <b>Read the in-game letter before you sign.</b></p>
+<div class="bar">
+<label>Your level <input id="lvl" type="number" min="1" placeholder="optional" style="width:110px"></label>
+<label>Goal <select id="goal"><option value="">Any</option><option value="money">Make money</option><option value="catch">Easier catching</option><option value="support">Team buffs</option></select></label>
+<label>Wishes <select id="n"><option value="1">1 (no ticket)</option><option value="2">2 (Wish Ticket)</option></select></label>
+</div>
+<section class="pick" id="mine" aria-live="polite"></section>
+<section class="pick" id="best" aria-live="polite"></section>
+<h2>Compare limited rods</h2>
+<p class="mut">All limited rods are ranked here. Tick “Compare” on 2 to 4 of them below for a side-by-side view.</p>
+<div id="cmp" class="scroll"></div>
+<h3>Spin for your second wish</h3>
+<div style="text-align:center"><div style="font-size:30px;color:var(--gold);line-height:1">▼</div>
+<div id="wheel"></div><p><button id="spin">Spin the wheel</button></p><p id="won" role="status"></p></div>
+<h2>Rod database</h2>
+<div class="bar">
+<input id="q" type="search" placeholder="Search name, ability or source" style="flex:1;min-width:200px">
+<select id="f"><option value="lim">Limited rods</option><option value="">All rods</option><option value="gone">Left the game / past</option><option value="event">Fischmas 2026 limited</option><option value="thx">Fishgiving</option><option value="sum">Summer</option><option value="now">Still obtainable</option><option value="no">Not wishable / disputed</option></select>
+</div>
+<div id="list"></div>
+<h3>Rod not listed?</h3>
+<p class="mut">This includes the rods from your wiki table. If a rod is missing, that says nothing about eligibility. Check the letter and the wiki, and apply the rule: a rod you can still earn is usually a poor wish.</p>
+<h3>How the score works</h3>
+<p class="mut">Out of 100: scarcity (can it be earned later?) 35, usefulness 25, unique ability 15, difficulty of getting it 15, long-term value 10. The ratings are this tool’s judgment, not game statistics. Still-obtainable and current-event rods are capped at 55. A level above yours costs 10 points. Your goal adds 8.</p>
+<h3>Sources</h3>
+<p><a href="https://fischipedia.org/wiki/Turkey-Leg_Line">Wiki: Turkey-Leg Line</a> · <a href="https://fisch.fandom.com/wiki/Cornucopia_Rod">Cornucopia Rod</a> · <a href="https://fischipedia.org/wiki/Lemonade_Serenade">Lemonade Serenade</a> · <a href="https://fisch.fandom.com/wiki/Fishing_Rods">Event rod stats</a> · <a href="https://cixgaming.com/articles/fisch-fischmas-wish-best-rods/">cixgaming wish guide, Dec 21</a> · <a href="https://fischcalculator.com/tools/rod-advisor/">Fisch Calculator rod advisor, Dec 19</a> · <a href="https://outputlag.com/guides/fisch-fischmas-2026/">OutputLag Fischmas guide</a> · <a href="https://mobilegaminghub.com/fisch-rods/">Mobile Gaming Hub rod list</a> · <a href="https://fischipedia.org/wiki/Fischmas_2">Fisch Wiki: Fischmas 2 (last year’s rules)</a></p>
+</main>
+<script>
+const U=null;
+// name, state, lure%, luck%, control, level, source, ability, [useful, ability, difficulty, longterm], role, note
+const R=[
+["Black Fairy","gone",188,288,.08,650,"Underground Music Venue quest giver (removed). Was 53,000,000 C$","+65% fish weight; 45% of catches release 1–4 souls, each worth ¼ of the fish. Has a timed press.",[10,9,8,9],"money","Small control bar. One source lists level 1000 and 0.18 control."],
+["Lullaby","gone",90,225,.25,500,"Former quest. Guides give 500 to start, 700 to obtain","Six modes (Q to switch), buffing you and players within 64 studs.",[9,10,7,9],"support","Weak choice if you want pure solo income."],
+["Halibut Harpoon","gone",132,288,.1,1000,"Dr. Monty quest (removed Dec 12, 2026). Was 50,000,000 C$","+20% weight; 20% chance each of Bathyal, Thalassic and Hadal; harpoons add progress.",[9,8,8,9],"money","Overlaps with Black Fairy."],
+["Astraeus Serenade","gone",100,300,.3,1000,"No longer earnable","10% chance to fill the bar at once, +50% progress speed; falling stars add more.",[9,8,8,8],"catch",""],
+["Castbound","gone","∞",390,U,1000,"No longer earnable","50% chance of a second mutated fish, +15% XP; slashes on Perfect Catch.",[9,8,8,8],"money",""],
+["Oppressor","gone",300,310,.1,750,"Underground Music Venue (removed). Was 70,000,000 C$","+65% weight; parry for its own mutations; slashes add progress.",[8,8,9,8],"money","Sources conflict on its level (750 or none)."],
+["Noiseform","gone",125,290,0,1000,"No longer earnable","+22% weight; 35% chance of an extra Legendary+ Soultorn fish (1.85x weight).",[8,7,7,7],"money","Zero control."],
+["Polaris Serenade","gone",U,300,U,1000,"No longer earnable","+30% progress speed, 10% chance to start at +75%; free fish every 72s.",[8,7,7,7],"catch",""],
+["Leprechaun Line","gone",U,350,U,U,"No longer earnable","Each catch adds +1x server luck for 45s, up to 8x, for everyone.",[7,8,6,7],"support",""],
+["D.R.E.D.","gone",U,255,U,U,"No longer earnable","Doubles reeled fish; 30% chance of starting progress boost.",[8,7,7,7],"money",""],
+["Chrysalis","gone",U,250,U,1000,"No longer earnable","80% Bloom mutation; 25% chance of an extra fish.",[7,7,7,7],"money",""],
+["MiguRod","gone",427,237,U,401,"No longer earnable","Every 3rd catch adds two Mesmerized fish; +31% starting progress.",[7,7,7,6],"money","One source reports -185% resilience (much harder minigame)."],
+["Santa's Miracle Rod","past",U,U,U,100,"Past Fischmas Santa quest","Not verified.",[5,5,5,5],"money","Stats unverified, so the score is a neutral placeholder. Level is last year’s wish lock."],
+["Santa's Wishkeeper","event",U,U,U,U,"Free: final 2026 Santa quest","35% Wonderstruck, 10% Miraculous; Fischmas enchants 50% stronger.",[7,7,4,6],"money","Earn it free; you need that quest line for the Ticket."],
+["Northstar Line","event",U,U,U,500,"12,000 Peppermints, Snowfall Village","Falling stars add progress; 25% Northstar, +5% Shiny and Sparkling.",[6,6,5,5],"catch",""],
+["Krampus-Kutter","event",90,250,U,650,"10,000 Peppermints after a secret quest","Changing stats.",[6,6,6,5],"money",""],
+["Olympian Godbreaker","now",98.1,265,U,981,"50,000,000 C$ + six full bestiaries","Gravitas and Cragged mutations.",[10,7,10,9],"money","Great rod, but still earnable."],
+["Stellarwave Melody","now",88,244,U,U,"Three-part questline","Not verified.",[10,7,8,9],"money",""],
+["Verdant Oath","now",95,300,U,1000,"12,500,000 C$ + bestiaries","Not verified.",[9,5,8,8],"money",""],
+["Ruinous Oath","now",95,300,U,750,"5,000,000 C$ + bestiary","Not verified.",[8,5,7,7],"money",""],
+["Tryhard Rod","now",U,399,U,999,"RoRed’s quest, Roslit Volcano","Tryhard (10x) on minigame catches; -500% resilience.",[7,8,7,7],"money","Very hard minigame."],
+["Fabulous Rod","now",U,300,U,1000,"Fabulous Deity quests, Calm Zone","Not verified.",[8,5,8,7],"money",""],
+["Pinion's Aria","now",142,242,U,424,"Mysterious Songstress quest","2.42x XP on perfect catches.",[7,6,6,6],"money","An XP rod."],
+["Great Rod of Oscar","now",95,280,U,250,"2,500,000 C$, Oscar’s Locker","1.35x XP on every fish.",[7,5,5,5],"money",""],
+["Heaven's Rod","now",U,250,U,220,"800,000 C$ after Crystal Puzzle","Not verified.",[5,4,4,3],"money",""],
+["Midas Rod","now",70,79,U,U,"55,000 C$, Travelling Merchant","Midas (2.5x) mutation.",[2,3,1,1],"money","Cheap: a wasted wish."],
+["Turkey-Leg Line","gone",126,288,0.126,U,"Fischgiving 2026, Pilgrim quest (ended Dec 1)","+26% progress speed; Thankful (5x) mutation chance; turkey leg progress boost.",[8, 7, 6, 7],"money","Sources disagree on the exact boost and resilience."],
+["Cornucopia Rod","gone",90,112.7,0.05,U,"Fischgiving 2025, Pilgrim quest","Falling food adds 10% progress; 10% Gravy (8x).",[4, 6, 6, 5],"money",""],
+["Lemonade Serenade","gone",100,230,0.2,U,"Summer 2026 (Fischfest 2), 20 Lagoon Lemonades after Conch quests","33% Lemon rate and +40% progress speed after its buff.",[8, 8, 7, 7],"money","Older lists show 150% luck from before the buff."],
+["Starshell Rod","gone",85,180,0.1,U,"Summer 2026 (Fischfest 2), Captain Conch quest","20% chance for Starshell (7x).",[6, 6, 6, 6],"money",""],
+["Floatie Rod","gone",80,140,0.05,U,"Summer 2026 (Fischfest 2)","10% Floatie (3x); progress speed builds up to +50%.",[4, 5, 3, 3],"catch",""],
+["Creamsicle Rod","gone",75,120,0.05,U,"Summer 2026 (Fischfest 2), 6,500 Sunshells","25% Creamsicle (5x); can freeze the fish.",[4, 5, 3, 3],"money",""],
+["Beach Ball Rod","gone",75,110,0.05,U,"Summer 2026 (Fischfest 2)","10% Beach Ball (3.5x); bouncing ball adds progress.",[3, 4, 3, 3],"catch",""],
+["Sand Castle Caster","gone",70,100,0.05,U,"Summer 2026 (Fischfest 2)","Not verified.",[3, 3, 3, 3],"money",""],
+["Tiki Rod","gone",65,90,0.05,U,"Summer 2026 (Fischfest 2)","Not verified.",[3, 3, 3, 3],"money",""],
+["Pool Noodle Rod","gone",60,60,0.05,U,"Summer 2026 (Fischfest 2), 1,000 Sunshells","15% Splashed mutation; +30% progress speed in Summer.",[2, 3, 2, 2],"money",""],
+["Popsicle Rod","gone",100,150,0,U,"Summer 2025 (Fischfest), 3,000 Shells","15% Popsicle (8.2x); +50% progress speed in Summer.",[4, 5, 3, 4],"money","100 kg limit."],
+["Paper Fan Rod","gone",70,75,-0.05,U,"Summer 2025 (Fischfest), 70,000 C$","Stabs for progress and a brief stun.",[2, 3, 2, 2],"catch",""],
+["Tidal Wave Rod","gone",50,65,0.1,U,"Summer 2025 (Fischfest) quest","20% Beachy (2x); 5% Summer (6.2x).",[2, 3, 3, 2],"money",""],
+["Masterline Rod","disputed",1000,350,U,U,"100% Rod Journal and Bestiary","Not verified.",[10,5,10,10],"catch","One creator says it can’t be wished for, another recommends it. Don’t plan around it."],
+["Developer rods (e.g. Illumina, Rex)","no",U,U,U,U,"Developer-only","Excluded.",[0,0,0,0],"",""],
+["Content creator rods","no",U,U,U,U,"Given to creators","Excluded in last year’s guides.",[0,0,0,0],"",""],
+["Trophy rods","no",U,U,U,U,"Awards","Excluded in last year’s guides.",[0,0,0,0],"",""]
+].map(([name,state,lure,luck,ctl,level,src,abil,s,role,note])=>({name,state,lure,luck,ctl,level,src,abil,s,role,note}));
+const W={now:"Abaia's Spite,110,180,.35,80,850;Abyssal Specter Rod,60,125,.3,70,170;Anchor n' Chain,-100,50,.5,100,25;Ancient Idol Rod,80,165,.3,60;Apollo's Sunshot,80,150,.1,40,350;Arctic Rod,25,45,.06,15;Artisan Rod,65,145,.15,40;Auric Rod,45,45,.05,20;Aurora Rod,45,60,.06,16;Avalanche Rod,40,68,.15,10;Azure Of Lagoon,75,145,-.01,55;Bellona's Waraxe,65,150,.2,40,200;Blade Of Glorp,100,288,.05,45,888;Blazebringer Rod,80,90,.15,15;Bloomspire,15,0,0,10;Bloomspire: Blooming Splendor,95,200,.2,20,350;Bloomspire: Twisted Toxins,80,125,-.04,-200,150;Boreal Rod,60,50,.05,25;Breeze Caster,40,155,.35,30;Brick Rod,0,75,.35,35;Brine-Infused Rod,40,50,0,350;Candy Cane-Clobber,150,222,.1,30;Carbon Rod,15,25,.05,10;Carrot Rod,85,125,.15,25;Celestial Rod,50,60,.21,25,250;Cerulean Fang Rod,75,190,.25,35,400;Challenger's Rod,95,190,.2,35,110;Champions Rod,80,130,.25,20;Chasm-Stalker,135,278,.3,80;Cheeto Rod,40,15,-.1,5;Cinder Block Rod,-50,350,.7,1000;Cookie Caster,25,55,.1,9;Coral Rod,72,74,.02,40;Crew Rod,80,250,-.1,55,500;Crowbar,85,245,.15,35;Cryolash,60,200,-.05,75,650;Crystalized Rod,35,90,.15,15;Cusk Purger,88,225,-.05,25,400;Dave Rod,1e21,-1e21,.7,-1e21,250;Daybreaker Rod,70,125,-.05,25,50;Dead Man's Rod,100,300,.1,20,1000;Decayed Rod,75,40,-.05,-5;Depthseeker Rod,55,70,.17,25;Destiny Rod,45,250,.2,10;Dreambreaker,120,215,.23,66,750;Duskwire,100,175,-.2,175,275;Eidolon Rod,100,50,.25,0,350;Elder Mossripper,90,215,.2,50,350;Ethereal Prism Rod,95,195,.25,40,250;Evil Pitchfork,150,120,-.1,-10,666;Fabulous Rod,100,300,0,50,1000;Fallen Divinity,111,339,.11,11;Fallen Rod,70,95,.12,30;Fast Rod,70,10,.05,-5;Firefly Rod,85,55,-.01,25;Fischer's Rod,10,10,.05,5;Flimsy Rod,0,0,0,0;Fortune Rod,30,200,.05,10;Free Spirit Rod,55,150,.15,10;Friendly Rod,85,105,.05,40;Frog Rod,60,100,.15,15;Frostbane Rod,80,85,.05,35;Fungal Rod,40,45,0,20;Gardenkeeper Rod,95,120,.25,45,150;Gemstone Rod,25,108,-.1,-10;Gift Rod,125,125,.15,25;Great Dreamer Rod,75,147,.17,17;Great Rod of Oscar,95,280,.1,20,250;Hades' Soul-Scythe,200,250,.1,10,750;Hammyshork,70,170,.15,15,250;Heaven's Rod,65,250,.2,30,220;Ice Warpers Rod,50,60,.15,20;Igneous Rupturer,60,100,.3,85,500;Kings Rod,30,85,.15,35;Kraken Rod,60,185,.2,15,180;Krampus-Kutter,90,250,.1,12,650;Leviathan's Fang Rod,85,220,.1,10;Long Rod,20,80,-.1,20;Lucid Rod,80,100,-.05,45,50;Lucky Rod,20,177,.07,7;Luminescent Oath,85,200,.1,12,500;Luminous Rod,70,95,.1,25;Magma Rod,45,55,.15,0;Magnet Rod,-10,0,.05,0;Marrow Rod,30,80,.1,11,200;Masterline Rod,1000,350,.2,50;Merlin's Staff,80,254,.1,50;Meteoric Rod,75,175,.05,25;Midas Rod,70,79,.2,-30;Milk Rod,100,125,.25,10;Moonlit Rod,78,160,.05,30;Mythical Rod,40,60,.05,15;Nates Blade,119,244,0,44;Nevermoor,120,280,.12,-6552254;NilCaster,101,101,.101,10.1;Nico's Yarncaster,65,75,.1,35;No-Life Rod,100,105,.28,10,500;Nocturnal Rod,50,90,.1,15;Northstar Line,99,125,.05,25,500;Nutcracker Caster,60,100,.1,15;Olympian Godbreaker,98.1,265,.18,19.81,981;Onirifalx,777,277,.17,-i,1000;Original No-Life Rod,99,100,.2,10;Pen Rod,65,150,.15,10;Phoenix Rod,55,80,.02,15;Pinion's Aria,142,242,0,4.2,424;Plaguereaver,15,175,.4,0,650;Plastic Rod,20,15,0,10;Poseidon Rod,75,165,.2,40,200;Poseidon's Lance,85,175,0,40,500;Precision Rod,65,150,.05,25,25;Rainbow Cluster Rod,65,180,0,25;Random Rod,80,350,.1,10,100;Rapid Rod,89,49,0,9;Reinforced Rod,40,65,.1,15;Requiem,120,277,.1,63,1000;Resourceful Rod,30,60,-.01,10,50;Riptide Rod,60,100,.05,20,30;Rod Of The Depths,75,130,.15,10;Rod Of The Eternal King,50,160,.175,15,400;Rod Of The Exalted One,55,170,.15,20,150;Rod Of The Forgotten Fang,80,175,.22,25,450;Rod Of The Zenith,85,145,-.1,12,150;Rod of the Singularity,618,287,.08,28;Rose Rend,85,115,.15,15;Ruinous Oath,95,300,.08,25,750;Sanguine Spire,100,100,.125,25;Santa's Wishkeeper,125,255,.2,25;Scalding Hook,82,180,.12,30;Scarlet Ravager,90,125,.2,20;Scarlet Spincaster Rod,50,170,-.2,150,100;Scavenger Rod,75,100,.1,20;Scurvy Rod,25,50,0,15;Seasons Rod,50,100,.03,20,40;Seraphic Rod,100,225,.25,20,1000;Shady Rod,85,350,.08,40;Snowman Rod,80,90,.05,20;Soulseamed Felina,333,275,0,55,1000;Spirit of the Forest,40,70,-.02,10;Spiritbinder,90,125,.03,5,500;Splitbranch Twig,85,100,-.1,45;Steady Rod,-60,35,.1,45;Stellarwave Melody,88,244,.1,30;Stone Rod,-5,40,.2,50;Summit Rod,45,75,.25,15;Sunken Rod,50,150,.15,15;Sweet-Stinger,180,172,.14,-10;Tempest Rod,90,120,.15,40,120;Terrotrapper,82,210,.05,47,200;Thalassar's Ruin,200,250,-.2,-75;The Boom Ball,0,0,.5,-500;The Lost Rod,65,140,.08,20,100;Tidemourner,50,250,.4,0,200;Titanium Rod,100,180,.3,75,250;Toxic Spire Rod,87,248,.3,-20,90;Toxinburst Rod,83,85,-.02,30,325;Training Rod,10,-70,.2,20;Tranquility Rod,65,100,.15,30;Treasure Rod,70,130,.12,5;Trident Rod,35,150,.05,0;Tryhard Rod,80,399,-.37,-500,999;Verdant Oath,95,300,.1,75,1000;Verdant Shear Rod,70,75,.1,20;Vineweaver Rod,80,117,.1,40,70;Volcanic Rod,70,130,.1,15;Voyager Rod,70,160,.08,20,80;Wicked Fang Rod,95,140,0,15,300;Wildflower Rod,70,75,.17,17;Wind Elemental,555,255,.055,55,800;Wisdom Rod,55,130,-.02,40,50;Zeus Rod,85,110,.13,20,250;Zeus's Thundermaul,85,200,.08,35,600",gone:"Acidgrinder,83,185,-.02,30;Adventurer's Rod,60,50,0,15;Antler Rod,25,45,.02,-4;Astraeus Serenade,100,300,.3,20,1000;Astral Rod,10,30,.05,5;Astralhook Rod,100,200,.2,20,2500;Axe of Rhoads,70,145,.25,65,1000;Bat Whisperer Rod,86,96,.15,30;Beach Ball Rod,75,110,.05,15;Birthday Candle Rod,60,105,0,35;Black Fairy,188,288,.08,28;Bloomspire: Slumbering Elegance,70,175,.1,30;Boglin Branch,80,180,.05,20;Bone Blade,100,0,-.2,100;Brick Built Rod,15,80,.1,10;Brother's Rod,70,70,.1,10;Buddy Bond Rod,0,5,0,0;Bunnybloom Caster,90,150,-.1,30;Candy Cane Rod,10,25,.01,-2;Castbound,i,390,.14,32,1000;Cerebra,200,95,.2,50;Christmas Tree Rod,50,75,.1,10;Chrysalis,100,250,.1,100,1000;Cinderstring,100,175,.05,80,1000;Clickbait Caster,50,225,.25,30;Clover Rod,80,300,-.14,3;Cornucopia Rod,90,112.7,.05,75;Creamsicle Rod,75,120,.05,10;Crimsonwrath,i,100,-.1,-10;Cupid's Bow,120,125,-.02,-5;Cupid's Embrace,70,214,.1,14,100;D.R.E.D.,145,255,.22,35;Darkheart,1000,200,-.1,-10,500;Demon-Slayer,100,-50,0,70;Doomsekkar Rod,100,275,.1,-666;Dusekkar Rod,80,166,.05,80;Dutchman's Rod,100,180,.1,10;Eardrum,90,125,.3,15;Egg Rod,75,75,.15,15;Eldritch Rod,90,230,.05,15;Electric Guitar,444,244,.14,44;Event Horizon Rod,10,30,.05,5;Experimental Rod,12.2346,123.4567,.1234,12.3456;Fallen Snowblade,75,219,.39,15,1000;Fang of the Eclipse,80,80,.15,20,2000;Fangsplitter,222,222,.22,22;Firework Rod,35,45,.15,15;Fischmas Rod,10,45,.05,15;Fish Photographer,70,250,.3,40;Fixer's Rod,60,60,.3,10;Floatie Rod,80,140,.05,20;Frost Warden Rod,10,45,.05,15;Frostfire Rod,20,35,.08,12;Fruitline,100,200,0,0;Gingerbread Rod,50,65,.1,10;Halibut Harpoon,132,288,.1,56,1000;Haunted Rod,50,50,.05,0;Jack-o-Blazer,96,166.6,.16,66;Jinglestar Rod,85,122.5,.4,5;Katana Rod,95,150,.15,10;Krampus's Rod,50,15,.15,8,150;Lemonade Serenade,100,230,.2,20;Leprechaun Line,55,350,0,14;Liberty-Line,75,150,.1,15;Lobster Rod,60,110,.3,10;Lullaby,90,225,.25,25,500;Maelstrom,80,85,.15,35;Merchant Rod,75,60,.05,18;Microphone Rod,100,80,0,30;MiguRod,427,237,.101,-185,401;Mission Specialist's Rod,60,60,.1,40;Necrotic Rod,82,143,.05,66,100;New Years Rod,26,126,.26,26;Noctone,85,155,.25,65,1000;Noiseform,125,290,0,65;North Pole,90,177,0,25,500;North-Star Rod,5,30,.04,12;Omniscient Spinecaster,120,300,.05,30;Oppressor,300,310,.1,35;Paintbrush,1618,333,.123,45;Paleontologist's Rod,60,150,.1,10;Paper Fan Rod,70,75,-.05,10;Part,0,0,0,0,1;Patriot Rod,70,100,.04,7;Peppermint Rod,350,50,.12,12;Polaris Serenade,100,300,.4,40,1000;Pool Noodle Rod,60,60,.05,10;Popsicle Rod,100,150,0,0;Record Breaker,70,227,.22,27;Relic Rod,80,125,-.1,35;Remembrance,100,300,-.1,20,1000;Rod Of Time,20,25,.05,20;Rod of the Cosmos,50,135,.1,10;Rose Rod,70,65,.14,2;SOULREAPER,999.999,288.88,.177,16.66,1000;Sand Castle Caster,70,100,.05,20,50;Santa's Miracle Rod,125,125,.25,25;Shamrock Rod,25,250,.15,10;Silly Fun Happy Rod,i,200,-.01,i;Smurf Rod,15,80,.1,10;Sovereign Doombringer,65,150,.15,10;Spooky Rod,75,66,.2,-10;Starshell Rod,85,180,.1,25;Steampunk Rod,75,90,.1,30;Stone Hammer,100,100,.5,0;Superstar Rod,50,70,.1,15;Sword of Darkness,250,250,-.17,-50;Sword of Light,200,250,.17,50,100;Test Rod,150,150,.15,15;Tidal Wave Rod,50,65,.1,20;Tiki Rod,65,90,.05,15;Turkey-Leg Line,126,288,.126,126;Upside-Down Rod,0,0,0,0;View Smasher,60,230,.25,25;Vinefang Rod,80,117,-.11,-16;Webweaver Rod,125,250,.03,10;Wingkeeper,111,222,.11,33;Wingripper,222,222,.22,22,1000;Xorcist,75,200,.08,25"};
+const EV=["Candy Cane-Clobber","Cookie Caster","Gift Rod","Milk Rod","Snowman Rod","Nutcracker Caster","Krampus-Kutter","Northstar Line","Santa's Wishkeeper"];
+const DEV=["Clickbait Caster","Darkheart","Fish Photographer","NilCaster","Paintbrush","Pen Rod","Sovereign Doombringer","View Smasher"];
+const val=t=>t==="i"?"∞":t==="-i"?"-∞":+t;
+for(const[flag,text]of Object.entries(W))for(const row of text.split(";")){
+ const[name,lu,lk,c,res,lv]=row.split(",");
+ const st=DEV.includes(name)?"no":EV.includes(name)?"event":flag;
+ let r=R.find(x=>x.name===name);
+ if(!r){r={name,state:st,level:U,src:"See the wiki page",abil:"Not verified.",s:[Math.max(1,Math.min(7,Math.round(+lk/40)||1)),4,4,4],role:"money",note:"Rough score from Luck only."};R.push(r)}
+ else if(!["disputed","event"].includes(r.state))r.state=st;
+ Object.assign(r,{lure:val(lu),luck:val(lk),ctl:val(c),res:val(res)});if(lv)r.level=+lv;
+}
+const owned=new Set(),comp=new Set(),$=id=>document.getElementById(id);
+const locked=r=>+$("lvl").value>0&&r.level>+$("lvl").value;
+const limited=r=>["gone","past","event"].includes(r.state);
+const blocked=r=>r.state==="no"||r.state==="disputed";
+function score(r){
+ if(r.state==="no")return 0;
+ const [u,a,d,l]=r.s,scar={gone:10,past:9,event:3,now:1,disputed:1,unknown:1}[r.state];
+ let v=scar*3.5+u*2.5+a*1.5+d*1.5+l;
+ if(r.state==="now"||r.state==="event")v=Math.min(v,55);
+ if($("goal").value===r.role)v+=8;
+ if(locked(r))v-=10;
+ return Math.round(Math.max(0,Math.min(100,v)));
+}
+function info(r){
+ const t={
+  gone:["Expected: any once-obtainable rod qualified last year","No","Left the game","Unknown; no return announced"],
+  past:["Expected: past event rod","No current route found","Event rod","Unknown"],
+  event:["Expected, not confirmed","Yes, until Jan 9, 2027","Limited to Fischmas 2026","Unlikely soon; unconfirmed"],
+  now:["Expected, not confirmed","Yes","Not limited","Yes, as of today (could change)"],
+  disputed:["Disputed","Yes","Not limited","Yes, as of today"],
+  unknown:["Expected, not confirmed","Unknown","Unknown","Unknown"],
+  no:["Not wishable","No normal route","Exclusive","Not applicable"]}[r.state];
+ let risk,cls,why;
+ if(blocked(r)){risk=r.state==="no"?"Not wishable":"Disputed";cls="bad";why="Don’t count on Santa granting this."}
+ else if(owned.has(r.name)){risk="Already owned";cls="bad";why="A wish here would be wasted."}
+ else if(r.state==="now"){risk="Poor use";cls="bad";why="You can earn it later, so the wish only saves you the grind."}
+ else if(r.state==="event"){risk="Poor use";cls="bad";why="You can still earn it before the event ends."}
+ else if(r.state==="unknown"){risk="Check availability";cls="warn";why="The pasted table did not say whether this rod can still be earned."}
+ else if(locked(r)){risk="Level risk";cls="warn";why="Its normal level is above yours. The patch notes reportedly say “any level”, but last year had locks. Check the letter."}
+ else if(score(r)<70||r.abil==="Not verified."){risk="Caution";cls="warn";why="Scarce, but weaker or less verified than the top picks."}
+ else{risk="Strong wish";cls="ok";why="Can’t be earned now and stays useful, so the wish gets you something you otherwise couldn’t."}
+ return{elig:t[0],other:t[1],lim:t[2],after:t[3],risk,cls,why};
+}
+const fmt=(v,u="")=>v===null?"Not verified":v+u;
+function rows(r){const i=info(r);return[["Score",score(r)+"/100"],["Risk",i.risk],["Wish eligibility",i.elig],["Obtainable otherwise",i.other],["Limited / exclusive",i.lim],["After Christmas",i.after],["Lure speed",fmt(r.lure,"%")],["Luck",fmt(r.luck,"%")],["Control",fmt(r.ctl)],["Resilience",fmt(r.res===undefined?null:r.res,"%")],["Normal level",fmt(r.level)],["How obtained",r.src],["Passive / effect",r.abil]]}
+const explain=r=>`${info(r).why} ${r.abil==="Not verified."?"":r.abil} ${r.note}`;
+let mine=[];
+const btn=r=>r.state==="no"?"":`<button data-p="${R.indexOf(r)}">${mine.includes(r)?"✔ Chosen (undo)":"I’m doing that"}</button>`;
+function render(){
+ mine=mine.slice(-Number($("n").value||1));
+ $("mine").innerHTML=`<h2>My wish</h2>`+(mine.map((r,k)=>`<p><b>Wish ${k+1}: ${r.name}</b> · <span class="tag ${info(r).cls}">${info(r).risk}</span><br>${info(r).why}<br>${btn(r)}</p>`).join("")||"<p>Nothing chosen yet. Press “I’m doing that” on a rod.</p>")+(mine.length?"<p class=\"mut\">This is only your plan. Type the exact name into Santa’s letter in the game to make the wish.</p>":"");
+ const pool=R.filter(r=>["gone","past"].includes(r.state)&&!owned.has(r.name)).sort((a,b)=>score(b)-score(a));
+ const picks=pool.slice(0,1);
+ if($("n").value==="2"&&picks.length){const s=pool.find(r=>r.role!==picks[0].role);if(s)picks.push(s)}
+ $("best").innerHTML=picks.map((r,k)=>`<h2>${k?"Second wish":"Best wish"}: ${r.name} (${score(r)}/100)</h2><p>${explain(r)}${k?" Picked because it does a different job from your first.":""}${locked(r)?" ⚠ May be level-locked.":""}</p><p>${btn(r)}</p>`).join("")||"<p>You own every candidate. Check the in-game letter for other rods.</p>";
+ const q=$("q").value.toLowerCase().replace(/’/g,"'"),f=$("f").value;
+ const shown=R.filter(r=>(r.name+r.abil+r.src).toLowerCase().includes(q)&&(!f||(f==="thx"?r.src.includes("Fischgiving"):f==="sum"?r.src.includes("Summer 20"):f==="lim"?limited(r):f==="gone"?["gone","past"].includes(r.state):f==="no"?blocked(r):r.state===f))).sort((a,b)=>score(b)-score(a));
+ $("list").innerHTML=shown.map(r=>{const i=info(r),k=R.indexOf(r);return`<article class="rod ${i.cls}"><div class="top"><b>${r.name}</b><span class="tag">${i.risk}</span><span>${score(r)}/100</span>${r.state==="no"?"":`${limited(r)?`<label><input type="checkbox" data-c="${k}" ${comp.has(r.name)?"checked":""}> Compare</label>`:""}<label><input type="checkbox" data-o="${k}" ${owned.has(r.name)?"checked":""}> I own it</label>`}${btn(r)}</div><div class="meter"><i style="width:${score(r)}%"></i></div><details data-d="${k}"><summary>Details and reasoning</summary><p>${explain(r)}</p><div class="scroll"><table>${rows(r).map(x=>`<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join("")}</table></div></details></article>`}).join("")||"<p>No rod matches. Clear the search or filter.</p>";
+ wheel();
+ if(!spinning)$("won").textContent=!mine[0]?"First choose your first wish with “I’m doing that”.":names().length<2?"Tick “Compare” on at least 2 rods (not your first wish).":$("won").textContent.startsWith("The wheel")?$("won").textContent:"Ready to spin.";
+ const c=R.filter(r=>comp.has(r.name)).sort((a,b)=>score(b)-score(a));
+ if(c.length<2){$("cmp").innerHTML=`<table><tr><th>Limited rod</th><th>Score</th><th>Risk</th><th>After Christmas</th><th>Luck</th><th>Passive / effect</th></tr>${(["thx","sum"].includes(f)?shown:R.filter(limited)).slice().sort((a,b)=>score(b)-score(a)).map(r=>`<tr><th>${r.name}</th><td>${score(r)}</td><td>${info(r).risk}</td><td>${info(r).after}</td><td>${fmt(r.luck,"%")}</td><td>${r.abil}</td></tr>`).join("")}</table>`;return}
+ const win=c.find(r=>!blocked(r)&&!owned.has(r.name)),all=c.map(rows);
+ $("cmp").innerHTML=`<p><b>${win?`Use the wish on ${win.name}.</b> ${explain(win)}`:"None of these is a safe wish.</b>"}</p><table><tr><th>Rod</th>${c.map(r=>`<th>${r.name}</th>`).join("")}</tr>${all[0].map((x,j)=>`<tr><th>${x[0]}</th>${all.map(a=>`<td>${a[j][1]}</td>`).join("")}</tr>`).join("")}</table>`;
+}
+document.addEventListener("change",e=>{
+ const {c,o}=e.target.dataset;
+ if(c!==undefined){const n=R[c].name;if(!e.target.checked)comp.delete(n);else if(comp.size<4)comp.add(n);else alert("Compare up to 4 rods. Untick one first.")}
+ if(o!==undefined){const n=R[o].name;e.target.checked?owned.add(n):owned.delete(n)}
+ render();
+});
+document.addEventListener("click",e=>{
+ const p=e.target.dataset.p;if(p===undefined)return;
+ const r=R[p];mine=mine.includes(r)?mine.filter(x=>x!==r):[...mine,r];render();
+});
+$("n").addEventListener("change",render);
+let rot=0,spinning=false,sig=null;
+const names=()=>R.filter(r=>comp.has(r.name)&&!owned.has(r.name)&&r!==mine[0]);
+function wheel(){
+ const l=names(),k=l.map(r=>r.name).join("|");
+ $("spin").disabled=spinning||!mine[0]||l.length<2;
+ if(spinning||k===sig)return;
+ sig=k;const a=360/(l.length||1),col=["#c92f47","#1f7a68","#4b3f9e","#2a6c9c"];
+ $("wheel").style.background=l.length?`conic-gradient(${l.map((r,i)=>`${col[i%4]} ${i*a}deg ${(i+1)*a}deg`).join()})`:"#0a1f37";
+ $("wheel").innerHTML=l.map((r,i)=>`<span style="transform:rotate(${(i+.5)*a}deg) translateY(-90px)">${r.name}</span>`).join("");
+}
+$("spin").addEventListener("click",()=>{
+ const l=names();if(spinning||!mine[0]||l.length<2)return;
+ const i=Math.floor(Math.random()*l.length),first=mine[0];
+ rot=Math.ceil(rot/360)*360+2160-(i+.5)*360/l.length;
+ spinning=true;$("spin").disabled=true;$("won").textContent="Spinning…";
+ $("wheel").style.transform=`rotate(${rot}deg)`;
+ setTimeout(()=>{spinning=false;$("n").value="2";mine=[first,l[i]];$("won").textContent=`The wheel picked ${l[i].name}. Saved as your second wish (${info(l[i]).risk}).`;render()},3100);
+});
+["lvl","q"].forEach(id=>$(id).addEventListener("input",render));
+const days=Math.ceil((new Date(2026,11,24)-new Date())/864e5);
+$("when").textContent=days>0?`Wishing is expected to open December 24 (in ${days} day${days>1?"s":""}) and run to December 26.`:new Date()<new Date(2026,11,27)?"The expected wish window (December 24–26) is open now.":"The 2026 wish window (December 24–26) has passed; this data is out of date.";
+render();
+</script>
+</body>
+</html>
